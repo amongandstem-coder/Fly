@@ -1,0 +1,57 @@
+-- Simple Fly Script for Roblox (for your own game)
+-- Press F to toggle flight mode
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local flying = false
+local speed = 50
+
+local uis = game:GetService("UserInputService")
+local rs = game:GetService("RunService")
+
+local bodyGyro
+local bodyVel
+
+uis.InputBegan:Connect(function(input, isProcessed)
+	if isProcessed then return end
+	if input.KeyCode == Enum.KeyCode.F then
+		flying = not flying
+		
+		if flying then
+			-- Enable flying
+			bodyGyro = Instance.new("BodyGyro")
+			bodyGyro.P = 9e4
+			bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+			bodyGyro.CFrame = character.HumanoidRootPart.CFrame
+			bodyGyro.Parent = character.HumanoidRootPart
+
+			bodyVel = Instance.new("BodyVelocity")
+			bodyVel.Velocity = Vector3.zero
+			bodyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+			bodyVel.Parent = character.HumanoidRootPart
+
+			humanoid.PlatformStand = true
+
+			rs:BindToRenderStep("Fly", Enum.RenderPriority.Character.Value + 1, function()
+				local camCF = workspace.CurrentCamera.CFrame
+				local moveDir = Vector3.zero
+				if uis:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + camCF.LookVector end
+				if uis:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - camCF.LookVector end
+				if uis:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - camCF.RightVector end
+				if uis:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + camCF.RightVector end
+				if uis:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + camCF.UpVector end
+				if uis:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir = moveDir - camCF.UpVector end
+
+				bodyGyro.CFrame = camCF
+				bodyVel.Velocity = moveDir * speed
+			end)
+		else
+			-- Disable flying
+			rs:UnbindFromRenderStep("Fly")
+			if bodyGyro then bodyGyro:Destroy() end
+			if bodyVel then bodyVel:Destroy() end
+			humanoid.PlatformStand = false
+		end
+	end
+end)
